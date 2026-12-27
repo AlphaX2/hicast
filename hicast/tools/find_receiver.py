@@ -1,7 +1,7 @@
 # This script allows to search for EShare devices in the network. Because not
 # all devices will send back the MAGIC name, as suggested in the protocol.
 # You can proof this by installing the ESharePro test version on an Android
-# device - there it's 'EShare516Pro'.
+# device - there it's 'ECloudBox516Pro'.
 
 import socket
 import struct
@@ -10,6 +10,7 @@ import time
 PORT = 48689
 MAGIC = b"Hisense516Pro"
 PROBE = (struct.pack(">5i", 0, 0, 0, len(MAGIC), 0) + MAGIC).ljust(50, b"\0")
+SEARCH_SECONDS = 30
 
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
@@ -22,9 +23,9 @@ except OSError as exc:
 
 sock.settimeout(0.2)
 print(f"Searching on UDP-Port {PORT}; local answering port: {sock.getsockname()[1]}")
-print("Search is running for 60 seconds. Receiver and sender must be in the same WIFI network.")
+print(f"Search is running for {SEARCH_SECONDS} seconds. Receiver and sender must be in the same WIFI network.")
 
-end = time.monotonic() + 8
+end = time.monotonic() + SEARCH_SECONDS
 next_probe = 0
 
 try:
