@@ -3,6 +3,11 @@
 # You can proof this by installing the ESharePro test version on an Android
 # device - there it's 'ECloudBox516Pro'.
 
+# Full answer from Android ESharePro test version:
+# Answer from 192.168.2.163:48689
+# Text: 'ECloudBox516Pro:EShare-6155:8121:25123:56789:sn=0x103001bf'
+# Raw data (Hex): 45436c6f7564426f7835313650726f3a4553686172652d363135353a383132313a32353132333a35363738393a736e3d30783130333030316266
+
 import socket
 import struct
 import time
