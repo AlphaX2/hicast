@@ -43,34 +43,38 @@ class HicastWindow(Adw.ApplicationWindow):
         box.append(scroller)
         
         box.append(self._title("Sound"))
-        sound = Adw.ToggleGroup()
-        sound.connect("notify::active-name", lambda b, params: self._ui(ctl.set_sound, b.get_active_name()))
-        self.board_toggle = Adw.Toggle()
-        self.board_toggle.set_name("board")
-        self.board_toggle.set_label("On Board")
-        self.computer_toggle = Adw.Toggle()
-        self.computer_toggle.set_name("laptop")
-        self.computer_toggle.set_label("On Computer")
-        sound.add(self.board_toggle)
-        sound.add(self.computer_toggle)
+        sound = Gtk.Box(spacing=12)
+        self.board_rb = Gtk.CheckButton(label="Play on Board")
+        self.computer_rb = Gtk.CheckButton(label="Play on Computer", group=self.board_rb)
+        self.board_rb.connect("toggled", lambda b: self._ui(b.get_active() and ctl.set_sound, "board"))
+        self.computer_rb.connect("toggled", lambda b: self._ui(b.get_active() and ctl.set_sound, "laptop"))
+        sound.append(self.board_rb)
+        sound.append(self.computer_rb)
         box.append(sound)
 
-        interact_list = Gtk.ListBox()
+        box.append(self._title("Control"))
         interact_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         interact_list.add_css_class("boxed-list")
         self.cursor_sr = Adw.SwitchRow(title="Show Mouse Pointer")
+        self.cursor_sr.set_subtitle("Show your mouse on the board")
         self.cursor_sr.connect("notify::active", lambda b, params: self._ui(ctl.set_option, "cursor", b.get_active()))
         self.touch_sr = Adw.SwitchRow(title="Enable Touch Control")
         self.touch_sr.set_subtitle("Touches on the board will control this computer")
         self.touch_sr.connect("notify::active", lambda b, params: self._ui(ctl.set_option, "touch", b.get_active()))
+        for w in (self.cursor_sr, self.touch_sr):
+            interact_list.append(w)
+        box.append(interact_list)
+        
+        box.append(self._title("Tray"))
+        tray_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        tray_list.add_css_class("boxed-list")
         self.tray_sr = Adw.SwitchRow(title="Show Top Bar only")
         self.tray_sr.set_active(False)
         self.tray_sr.set_tooltip_text("hicast runs only from the top-bar menu; open this window again from there")
         self.tray_sr.connect("notify::active", lambda b, params: self._ui(self._set_mode, b.get_active()))
-        for w in (self.cursor_sr, self.touch_sr, self.tray_sr):
-            interact_list.append(w)
-        box.append(interact_list)
-
+        tray_list.append(self.tray_sr)
+        box.append(tray_list)    
+            
         buttons = Gtk.Box(spacing=8, homogeneous=True)
         self.pause_btn = Gtk.Button(label="Pause")
         self.pause_btn.set_tooltip_text("Freeze the board on your last picture; keep working on the laptop")
@@ -104,11 +108,7 @@ class HicastWindow(Adw.ApplicationWindow):
         return lbl
 
     def _ui(self, fn, *args) -> None:
-        """Run a controller action for a user change (not for our own sync())."""
-        
-        print("_ui is running")
-        print(*args)
-        
+        """Run a controller action for a user change (not for our own sync())."""        
         if not self._syncing and fn:
             fn(*args)
 
@@ -133,7 +133,7 @@ class HicastWindow(Adw.ApplicationWindow):
             sel = next((i for i, d in enumerate(c.devices) if target in (d.ip, d.name)), None)
             self.listbox.select_row(self.listbox.get_row_at_index(sel) if sel is not None else None)
 
-            (self.board_toggle if c.sound() == "board" else self.computer_toggle).set_enabled(True)
+            (self.board_rb if c.sound() == "board" else self.computer_rb).set_active(True)
             self.cursor_sr.set_active(c.option("cursor"))
             self.touch_sr.set_active(c.option("touch"))            
             self.tray_sr.set_active(c.mode() == "tray")
@@ -144,7 +144,7 @@ class HicastWindow(Adw.ApplicationWindow):
             for cls in ("suggested-action", "destructive-action"):
                 self.connect_btn.remove_css_class(cls)
             self.connect_btn.add_css_class("destructive-action" if live else "suggested-action")
-            self.connect_btn.set_sensitive(live or len(self._shown_devices) > 0)
+            self.connect_btn.set_sensitive(live or bool(target))
             self.pause_btn.set_visible(live)
             self.pause_btn.set_label("Resume" if c.paused else "Pause")
             if c.paused:
